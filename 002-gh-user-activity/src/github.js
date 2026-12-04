@@ -1,0 +1,46 @@
+const API_URL = 'https://api.github.com/users';
+
+async function fetchUserEvents(username, fetchImpl = globalThis.fetch) {
+  const url = `${API_URL}/${encodeURIComponent(username)}/events`;
+  let response;
+
+  try {
+    response = await fetchImpl(url, {
+      headers: {
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'github-activity-cli',
+      },
+    });
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : 'Unknown network error';
+    throw new Error(`Unable to reach GitHub API: ${detail}`);
+  }
+
+  if (!response.ok) {
+    if (response.status === 404) {
+      throw new Error(`GitHub user "${username}" was not found.`);
+    }
+
+    const remaining = response.headers?.get('x-ratelimit-remaining');
+    if (response.status === 429 || (response.status === 403 && remaining === '0')) {
+      throw new Error('GitHub API rate limit exceeded. Try again later.');
+    }
+
+    throw new Error(`GitHub API request failed with status ${response.status}.`);
+  }
+
+  let events;
+  try {
+    events = await response.json();
+  } catch {
+    throw new Error('GitHub API returned invalid JSON.');
+  }
+
+  if (!Array.isArray(events)) {
+    throw new Error('GitHub API returned an unexpected response.');
+  }
+
+  return events;
+}
+
+module.exports = { fetchUserEvents };
