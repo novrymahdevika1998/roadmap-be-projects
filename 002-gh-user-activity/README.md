@@ -1,6 +1,6 @@
 # GitHub Activity CLI
 
-https://roadmap.sh/projects/github-user-activity
+Project: [roadmap.sh GitHub User Activity](https://roadmap.sh/projects/github-user-activity)
 
 A dependency-free command-line tool that fetches and summarizes a GitHub user's recent public activity.
 
