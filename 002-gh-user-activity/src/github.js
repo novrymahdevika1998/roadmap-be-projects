@@ -21,9 +21,32 @@ async function fetchUserEvents(username, fetchImpl = globalThis.fetch) {
       throw new Error(`GitHub user "${username}" was not found.`);
     }
 
-    const remaining = response.headers?.get('x-ratelimit-remaining');
-    if (response.status === 429 || (response.status === 403 && remaining === '0')) {
-      throw new Error('GitHub API rate limit exceeded. Try again later.');
+    if (response.status === 403 || response.status === 429) {
+      const remaining = response.headers?.get('x-ratelimit-remaining');
+      const retryAfter = response.headers?.get('retry-after');
+      let errorMessage = '';
+
+      try {
+        const errorBody = await response.json();
+        errorMessage = typeof errorBody?.message === 'string'
+          ? errorBody.message.toLowerCase()
+          : '';
+      } catch {
+        // Some API error responses don't contain JSON.
+      }
+
+      const isRateLimited = response.status === 429
+        || remaining === '0'
+        || errorMessage.includes('rate limit')
+        || Boolean(retryAfter?.trim());
+
+      if (isRateLimited) {
+        const seconds = Number(retryAfter);
+        const retry = Number.isFinite(seconds) && seconds > 0
+          ? `Try again in ${seconds} seconds.`
+          : 'Try again later.';
+        throw new Error(`GitHub API rate limit exceeded. ${retry}`);
+      }
     }
 
     throw new Error(`GitHub API request failed with status ${response.status}.`);

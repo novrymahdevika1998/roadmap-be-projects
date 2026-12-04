@@ -49,6 +49,22 @@ test('reports GitHub API rate limiting for a 403 rate-limit response', async () 
   );
 });
 
+test('recognizes a secondary rate limit in a 403 body and Retry-After header', async () => {
+  const fetchImpl = async () => response({
+    status: 403,
+    body: { message: 'You have exceeded a secondary rate limit.' },
+    headers: {
+      'x-ratelimit-remaining': '42',
+      'retry-after': '60',
+    },
+  });
+
+  await assert.rejects(
+    fetchUserEvents('octocat', fetchImpl),
+    { message: 'GitHub API rate limit exceeded. Try again in 60 seconds.' },
+  );
+});
+
 test('reports GitHub API rate limiting for a 429 response', async () => {
   const fetchImpl = async () => response({ status: 429, body: { message: 'Too many requests' } });
 
