@@ -3,6 +3,10 @@
   "version": "1.0.0",
   "description": "Fetch and summarize recent GitHub user activity",
   "scripts": {
+    "start": "node bin/github-activity.js",
     "test": "node --test"
+  },
+  "bin": {
+    "github-activity": "bin/github-activity.js"
   }
 }
