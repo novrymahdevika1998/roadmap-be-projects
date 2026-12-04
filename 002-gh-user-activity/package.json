@@ -1,0 +1,8 @@
+{
+  "name": "github-activity-cli",
+  "version": "1.0.0",
+  "description": "Fetch and summarize recent GitHub user activity",
+  "scripts": {
+    "test": "node --test"
+  }
+}
